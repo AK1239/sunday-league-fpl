@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import type { AppDb } from "@/server/db";
 import { matchdays, users } from "@/server/db/schema";
@@ -131,6 +131,28 @@ export async function ensureAutoScheduledMatchday(
   if (!adminId) return { status: "no_admin" };
 
   let playedOn = await computeOpenGameweekPlayedOn(db, settings.timezone, now);
+
+  // A postponed gameweek (moved to a later Sunday) is still the open one:
+  // don't create another gameweek for the Sunday it vacated.
+  const [openLater] = await db
+    .select({ id: matchdays.id, playedOn: matchdays.playedOn })
+    .from(matchdays)
+    .where(
+      and(
+        eq(matchdays.seasonId, seasonId),
+        inArray(matchdays.status, ["scheduled", "draft"]),
+        gt(matchdays.deadlineAt, now),
+      ),
+    )
+    .orderBy(asc(matchdays.playedOn))
+    .limit(1);
+  if (openLater) {
+    return {
+      status: "exists",
+      matchdayId: openLater.id,
+      playedOn: openLater.playedOn,
+    };
+  }
 
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const existing = await findMatchdayByPlayedOn(db, seasonId, playedOn);

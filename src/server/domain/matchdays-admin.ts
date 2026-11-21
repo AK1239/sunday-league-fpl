@@ -286,3 +286,40 @@ export async function ensureMatchdayNumberUnique(
     .limit(1);
   return rows.length === 0;
 }
+
+/**
+ * Permanently removes a gameweek that never went live (scheduled, draft or
+ * cancelled). Published gameweeks hold real results and are refused. Related
+ * picks, transfers and scores cascade with the row.
+ */
+export async function deleteMatchdayAdmin(
+  db: AppDb,
+  adminUserId: string,
+  matchdayId: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [before] = await tx
+      .select()
+      .from(matchdays)
+      .where(eq(matchdays.id, matchdayId))
+      .for("update")
+      .limit(1);
+    if (!before) throw new Error("NOT_FOUND");
+    if (before.status === "published") throw new Error("PUBLISHED_DELETE");
+
+    await tx.delete(matchdays).where(eq(matchdays.id, matchdayId));
+
+    await writeAuditLog(tx, {
+      userId: adminUserId,
+      action: "delete",
+      entity: "matchday",
+      entityId: matchdayId,
+      before: {
+        number: before.number,
+        playedOn: before.playedOn,
+        status: before.status,
+      },
+      after: null,
+    });
+  });
+}

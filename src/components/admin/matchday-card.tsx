@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Activity,
   Pencil,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/actions/action-result";
 import {
   cancelMatchdayAction,
+  deleteMatchdayAction,
   postponeMatchdayAction,
   updateMatchdayDeadlineAction,
 } from "@/server/actions/matchdays";
@@ -154,6 +156,16 @@ export function MatchdayCard({
   }, [menuOpen]);
 
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
+
+  async function doDelete() {
+    setDeletePending(true);
+    const result = await deleteMatchdayAction(matchday.id);
+    setDeletePending(false);
+    setConfirmDelete(false);
+    toastActionResult(result, "Matchday deleted");
+  }
 
   async function doCancel() {
     setCancelPending(true);
@@ -211,15 +223,31 @@ export function MatchdayCard({
               Postpone…
             </button>
           ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            className={cn(menuItem, "text-destructive")}
-            onClick={onCancel}
-          >
-            <XCircle className="size-4" aria-hidden />
-            Cancel gameweek
-          </button>
+          {!cancelled ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={cn(menuItem, "text-destructive")}
+              onClick={onCancel}
+            >
+              <XCircle className="size-4" aria-hidden />
+              Cancel gameweek
+            </button>
+          ) : null}
+          {!published ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={cn(menuItem, "text-destructive")}
+              onClick={() => {
+                setMenuOpen(false);
+                setConfirmDelete(true);
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              Delete gameweek
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -272,6 +300,20 @@ export function MatchdayCard({
       pending={cancelPending}
       onCancel={() => setConfirmCancel(false)}
       onConfirm={doCancel}
+    />
+  );
+
+  const deleteDialog = (
+    <ConfirmDialog
+      open={confirmDelete}
+      title={`Delete GW${matchday.number}?`}
+      description="This permanently removes it, with any picks and transfers for it. It cannot be undone."
+      confirmLabel="Delete gameweek"
+      cancelLabel="Keep it"
+      destructive
+      pending={deletePending}
+      onCancel={() => setConfirmDelete(false)}
+      onConfirm={doDelete}
     />
   );
 
@@ -439,6 +481,7 @@ export function MatchdayCard({
           {showPostpone ? postponeNode : null}
         </article>
         {cancelDialog}
+        {deleteDialog}
       </li>
     );
   }
@@ -572,6 +615,7 @@ export function MatchdayCard({
         {showPostpone ? postponeNode : null}
       </article>
       {cancelDialog}
+      {deleteDialog}
     </li>
   );
 }

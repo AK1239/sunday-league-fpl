@@ -7,6 +7,7 @@ import { getDb } from "@/server/db";
 import {
   cancelMatchdayAdmin,
   createMatchdayAdmin,
+  deleteMatchdayAdmin,
   getActiveSeasonId,
   postponeMatchdayAdmin,
   updateMatchdayDeadlineAdmin,
@@ -61,6 +62,11 @@ function mapMatchdayError(error: unknown): ActionFailure | null {
       return actionFail(
         "INVALID_STATE",
         "Published matchdays cannot be postponed here. Unpublish from match entry first.",
+      );
+    case "PUBLISHED_DELETE":
+      return actionFail(
+        "INVALID_STATE",
+        "Published matchdays cannot be deleted. Unpublish from match entry first.",
       );
     case "ALREADY_CANCELLED":
       return actionFail("INVALID_STATE", "Matchday is already cancelled.");
@@ -179,6 +185,28 @@ export async function cancelMatchdayAction(
     return (
       mapMatchdayError(error) ??
       actionFail("ERROR", "Could not cancel matchday.")
+    );
+  }
+}
+
+export async function deleteMatchdayAction(
+  matchdayId: string,
+): Promise<ActionResult> {
+  const session = await requireAdmin();
+  if (!z.string().uuid().safeParse(matchdayId).success) {
+    return actionFail("VALIDATION", "Invalid matchday.");
+  }
+
+  try {
+    await deleteMatchdayAdmin(getDb(), session.userId, matchdayId);
+    revalidatePath("/admin/matchdays");
+    revalidatePath("/table");
+    revalidatePath("/");
+    return actionOk();
+  } catch (error) {
+    return (
+      mapMatchdayError(error) ??
+      actionFail("ERROR", "Could not delete matchday.")
     );
   }
 }
