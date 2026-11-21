@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it, beforeEach } from "vitest";
 import { getDb } from "@/server/db";
 import { seedDatabase } from "@/server/db/seed";
@@ -60,5 +61,38 @@ describe.skipIf(!hasDatabase)("auto-schedule matchdays", () => {
     expect(second.status).toBe("created");
     if (second.status !== "created") return;
     expect(second.playedOn).toBe("2026-11-15");
+  });
+
+  it("does not create a gameweek for the Sunday a postponed one vacated", async () => {
+    const db = getDb();
+    const now = new Date("2026-11-21T10:00:00+03:00");
+    const first = await ensureAutoScheduledMatchday(db, now);
+    expect(first.status).toBe("created");
+    if (first.status !== "created") return;
+    expect(first.playedOn).toBe("2026-11-22");
+
+    // Postpone it a week: the scheduler must treat it as still open.
+    await db
+      .update(matchdays)
+      .set({
+        playedOn: "2026-11-29",
+        deadlineAt: new Date("2026-11-29T05:00:00.000Z"),
+      })
+      .where(eq(matchdays.id, first.matchdayId));
+
+    const again = await ensureAutoScheduledMatchday(db, now);
+    expect(again.status).toBe("exists");
+    if (again.status !== "exists") return;
+    expect(again.matchdayId).toBe(first.matchdayId);
+    expect(await db.select().from(matchdays)).toHaveLength(1);
+
+    // Once its deadline has passed, the next Sunday is created.
+    const later = await ensureAutoScheduledMatchday(
+      db,
+      new Date("2026-11-29T09:00:00+03:00"),
+    );
+    expect(later.status).toBe("created");
+    if (later.status !== "created") return;
+    expect(later.playedOn).toBe("2026-12-06");
   });
 });

@@ -248,7 +248,8 @@ describe.skipIf(!hasDatabase)("transfer lifecycle (phase 5)", () => {
         seasonId,
         number: 4,
         playedOn: "2026-11-20",
-        deadlineAt: new Date("2026-11-20T13:00:00.000Z"),
+        // Must stay in the future whenever the suite runs.
+        deadlineAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         status: "scheduled",
       })
       .returning();

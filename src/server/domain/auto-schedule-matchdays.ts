@@ -132,8 +132,9 @@ export async function ensureAutoScheduledMatchday(
 
   let playedOn = await computeOpenGameweekPlayedOn(db, settings.timezone, now);
 
-  // A postponed gameweek (moved to a later Sunday) is still the open one:
-  // don't create another gameweek for the Sunday it vacated.
+  // A postponed gameweek (moved to a later Sunday than the current target) is
+  // still the open one: don't create another gameweek for the Sunday it
+  // vacated. Open gameweeks on or before the target are handled by the loop.
   const [openLater] = await db
     .select({ id: matchdays.id, playedOn: matchdays.playedOn })
     .from(matchdays)
@@ -142,6 +143,7 @@ export async function ensureAutoScheduledMatchday(
         eq(matchdays.seasonId, seasonId),
         inArray(matchdays.status, ["scheduled", "draft"]),
         gt(matchdays.deadlineAt, now),
+        gt(matchdays.playedOn, playedOn),
       ),
     )
     .orderBy(asc(matchdays.playedOn))
