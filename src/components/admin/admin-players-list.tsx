@@ -13,6 +13,8 @@ export async function AdminPlayersList() {
         nickname: p.nickname,
         kitKey: p.kitKey,
         active: p.active,
+        availabilityChance: p.availabilityChance,
+        availabilityReason: p.availabilityReason,
       }))}
     />
   );

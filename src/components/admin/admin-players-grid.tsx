@@ -4,6 +4,7 @@ import { Pencil, Power, RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { EditPlayerModal } from "@/components/admin/edit-player-modal";
+import { AvailabilityBadge } from "@/components/fantasy/availability-badge";
 import { PlayerShirt } from "@/components/fantasy/player-shirt";
 import { Input } from "@/components/ui/input";
 import { toastActionResult } from "@/lib/app-toast";
@@ -19,6 +20,8 @@ export type AdminPlayer = {
   nickname: string | null;
   kitKey: string | null;
   active: boolean;
+  availabilityChance: number | null;
+  availabilityReason: string | null;
 };
 
 type Filter = "all" | "active" | "inactive";
@@ -168,6 +171,11 @@ function PlayerCard({ player, index }: { player: AdminPlayer; index: number }) {
               <span className="truncate">“{player.nickname}”</span>
             ) : null}
           </div>
+          <AvailabilityBadge
+            chance={player.availabilityChance}
+            reason={player.availabilityReason}
+            className="mt-1.5"
+          />
         </div>
 
         <div className="flex shrink-0 flex-col gap-0.5">

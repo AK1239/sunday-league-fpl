@@ -2,6 +2,7 @@
 
 import { RotateCcw, X } from "lucide-react";
 import { EmptyShirt } from "@/components/fantasy/empty-shirt";
+import { AvailabilityBadge } from "@/components/fantasy/availability-badge";
 import { PlayerShirt } from "@/components/fantasy/player-shirt";
 import { CaptainBadge } from "@/components/pick/captain-badge";
 import type { PickTeamPlayerRow } from "@/server/queries/pick-team-data";
@@ -115,6 +116,11 @@ export function TransferPitchSlots({
                     <span className="text-[10px] text-muted-foreground tabular-nums">
                       {player.expectedPoints} xp
                     </span>
+                    <AvailabilityBadge
+                      chance={player.availabilityChance}
+                      reason={player.availabilityReason}
+                      compact
+                    />
                   </>
                 ) : (
                   <>

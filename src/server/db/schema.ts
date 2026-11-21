@@ -127,6 +127,10 @@ export const players = pgTable(
     kitKey: text("kit_key"),
     avatarUrl: text("avatar_url"),
     active: boolean("active").notNull().default(true),
+    /** Chance of playing (0/25/50/75); null = fully fit (100%). */
+    availabilityChance: smallint("availability_chance"),
+    /** Why the chance is reduced (injury, exams…); shown to managers. */
+    availabilityReason: text("availability_reason"),
     joinedOn: date("joined_on"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

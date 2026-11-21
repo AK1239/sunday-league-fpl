@@ -12,6 +12,7 @@ import {
 import { savePlayerAvatar } from "@/server/lib/avatar";
 import { requireAdmin } from "@/server/auth/require-admin";
 import { isKitKey } from "@/lib/kits";
+import { isAvailabilityChance } from "@/lib/availability";
 import { actionFail, actionOk, type ActionResult } from "./action-result";
 
 const playerSchema = z.object({
@@ -28,6 +29,19 @@ const playerSchema = z.object({
     .or(z.literal(""))
     .transform((s) => (s == null || s === "" ? null : s))
     .refine((s) => s == null || isKitKey(s), "Invalid shirt kit."),
+});
+
+const availabilitySchema = z.object({
+  // "" / "100" = fully fit.
+  chance: z
+    .string()
+    .optional()
+    .transform((s) => (s == null || s === "" || s === "100" ? null : Number(s)))
+    .refine(
+      (n) => n == null || isAvailabilityChance(n),
+      "Invalid availability.",
+    ),
+  reason: z.string().trim().max(80).optional(),
 });
 
 export async function createPlayerAction(
@@ -95,7 +109,12 @@ export async function updatePlayerAction(
     kitKey: formData.get("kitKey") || undefined,
   });
 
-  if (!parsed.success) {
+  const availability = availabilitySchema.safeParse({
+    chance: formData.get("availabilityChance") ?? undefined,
+    reason: formData.get("availabilityReason") ?? undefined,
+  });
+
+  if (!parsed.success || !availability.success) {
     return actionFail("VALIDATION", "Check the form fields.");
   }
 
@@ -103,6 +122,13 @@ export async function updatePlayerAction(
     await updatePlayerAdmin(getDb(), playerId, {
       displayName: parsed.data.displayName,
       kitKey: parsed.data.kitKey,
+      // Only touch availability when the form sent the field.
+      ...(formData.has("availabilityChance")
+        ? {
+            availabilityChance: availability.data.chance,
+            availabilityReason: availability.data.reason,
+          }
+        : {}),
     });
 
     const avatar = formData.get("avatar");
@@ -113,6 +139,7 @@ export async function updatePlayerAction(
 
     revalidatePath("/admin/players");
     revalidatePath("/players");
+    revalidatePath("/pick");
     return actionOk();
   } catch (error) {
     if (error instanceof Error && error.message === "DUPLICATE_NAME") {

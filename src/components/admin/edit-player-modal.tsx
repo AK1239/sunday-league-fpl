@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toastActionResult } from "@/lib/app-toast";
+import { AVAILABILITY_CHANCES, toAvailabilityChance } from "@/lib/availability";
 import { isKitKey, type KitKey } from "@/lib/kits";
 import { updatePlayerAction } from "@/server/actions/players";
 
@@ -18,12 +19,22 @@ export function EditPlayerModal({
 }: {
   open: boolean;
   onClose: () => void;
-  player: { id: string; displayName: string; kitKey: string | null };
+  player: {
+    id: string;
+    displayName: string;
+    kitKey: string | null;
+    availabilityChance: number | null;
+    availabilityReason: string | null;
+  };
 }) {
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState(player.displayName);
   const [kit, setKit] = useState<KitKey>(
     player.kitKey && isKitKey(player.kitKey) ? player.kitKey : "neutral",
+  );
+
+  const [chance, setChance] = useState<string>(
+    String(toAvailabilityChance(player.availabilityChance) ?? 100),
   );
 
   return (
@@ -72,6 +83,38 @@ export function EditPlayerModal({
             playerName={name || player.displayName}
             disabled={pending}
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor={`edit-availability-${player.id}`}>
+            Chance of playing
+          </Label>
+          <select
+            id={`edit-availability-${player.id}`}
+            name="availabilityChance"
+            value={chance}
+            onChange={(e) => setChance(e.target.value)}
+            disabled={pending}
+            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="100">100% — fit</option>
+            {[...AVAILABILITY_CHANCES].reverse().map((c) => (
+              <option key={c} value={c}>
+                {c}%
+              </option>
+            ))}
+          </select>
+          {chance !== "100" ? (
+            <Input
+              name="availabilityReason"
+              defaultValue={player.availabilityReason ?? ""}
+              placeholder="Reason, e.g. injury, exams"
+              maxLength={80}
+              autoComplete="off"
+              disabled={pending}
+              aria-label="Availability reason"
+            />
+          ) : null}
         </div>
 
         <div className="space-y-2">

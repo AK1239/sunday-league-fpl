@@ -51,6 +51,9 @@ export async function updatePlayerAdmin(
     nickname?: string | null;
     joinedOn?: string | null;
     kitKey?: string | null;
+    /** null = fully fit. Omitted = leave unchanged. */
+    availabilityChance?: number | null;
+    availabilityReason?: string | null;
   },
 ) {
   const displayName = input.displayName.trim();
@@ -74,6 +77,8 @@ export async function updatePlayerAdmin(
     nickname?: string | null;
     joinedOn?: string | null;
     kitKey?: string | null;
+    availabilityChance?: number | null;
+    availabilityReason?: string | null;
   } = { displayName };
   if (input.nickname !== undefined) {
     patch.nickname = input.nickname?.trim() || null;
@@ -83,6 +88,14 @@ export async function updatePlayerAdmin(
   }
   if (input.kitKey !== undefined) {
     patch.kitKey = input.kitKey;
+  }
+  if (input.availabilityChance !== undefined) {
+    patch.availabilityChance = input.availabilityChance;
+    // A reason only makes sense while the player is flagged.
+    patch.availabilityReason =
+      input.availabilityChance == null
+        ? null
+        : input.availabilityReason?.trim() || null;
   }
 
   const [row] = await db

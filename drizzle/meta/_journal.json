@@ -141,6 +141,13 @@
       "when": 1793885300000,
       "tag": "0019_matchday_player_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793885350000,
+      "tag": "0020_player_availability",
+      "breakpoints": true
     }
   ]
 }

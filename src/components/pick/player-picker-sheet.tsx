@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Search, TriangleAlert, X } from "lucide-react";
+import { AvailabilityBadge } from "@/components/fantasy/availability-badge";
 import { PlayerShirt } from "@/components/fantasy/player-shirt";
 import { Drawer } from "@/components/ui/drawer";
 import { FormPips } from "@/components/pick/form-pips";
@@ -273,6 +274,11 @@ export function PlayerPickerSheet({
                         Last GW {player.lastGameweekPoints ?? "—"}
                       </span>
                     </div>
+                    <AvailabilityBadge
+                      chance={player.availabilityChance}
+                      reason={player.availabilityReason}
+                      className="mt-1"
+                    />
                     {player.selectedByPercent != null ? (
                       <SelectedBy percent={player.selectedByPercent} />
                     ) : null}

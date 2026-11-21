@@ -31,6 +31,9 @@ export type PickTeamPlayerRow = {
   /** Shirt kit (`lib/kits`); null = derive from name for legacy rows. */
   kitKey: string | null;
   avatarUrl: string | null;
+  /** 0/25/50/75 chance of playing; null = fully fit. */
+  availabilityChance: number | null;
+  availabilityReason: string | null;
   form: number[];
   lastGameweekPoints: number | null;
   expectedPoints: number;
@@ -229,6 +232,8 @@ export async function getPickTeamData(
       nickname: players.nickname,
       kitKey: players.kitKey,
       avatarUrl: players.avatarUrl,
+      availabilityChance: players.availabilityChance,
+      availabilityReason: players.availabilityReason,
     })
     .from(players)
     .where(eq(players.active, true))
@@ -245,6 +250,8 @@ export async function getPickTeamData(
       nickname: player.nickname,
       kitKey: player.kitKey,
       avatarUrl: player.avatarUrl,
+      availabilityChance: player.availabilityChance,
+      availabilityReason: player.availabilityReason,
       form,
       lastGameweekPoints: stats.lastGwByPlayer.get(player.id) ?? null,
       expectedPoints: computeExpectedPoints(form),
