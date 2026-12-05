@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, startTransition } from "react";
 import {
   deleteManagerUserAction,
+  resetManagerPasswordAction,
   setManagerStatusAction,
 } from "@/server/actions/admin-users";
 import type { AdminManagerRow } from "@/server/queries/admin-managers";
 import type { ActionResult } from "@/server/actions/action-result";
 import { useActionResultToast } from "@/hooks/use-action-result-toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +27,13 @@ async function deleteAction(
   formData: FormData,
 ): Promise<ActionResult | null> {
   return deleteManagerUserAction(formData);
+}
+
+async function resetAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult | null> {
+  return resetManagerPasswordAction(formData);
 }
 
 export function AdminManagersPanel({
@@ -46,6 +55,21 @@ export function AdminManagersPanel({
     null,
   );
   useActionResultToast(deleteState, "Manager removed");
+
+  const [resetState, resetForm, resetPending] = useActionState(
+    resetAction,
+    null,
+  );
+  useActionResultToast(resetState, "Password reset");
+  const [resetTarget, setResetTarget] = useState<AdminManagerRow | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+
+  useEffect(() => {
+    if (resetState?.ok === true) {
+      setResetTarget(null);
+      setNewPassword("");
+    }
+  }, [resetState]);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const pendingDelete =
@@ -128,6 +152,17 @@ export function AdminManagersPanel({
                         </form>
                         <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setNewPassword("");
+                            setResetTarget(m);
+                          }}
+                        >
+                          Reset password
+                        </Button>
+                        <Button
+                          type="button"
                           variant="ghost"
                           size="sm"
                           className="text-destructive hover:text-destructive"
@@ -145,6 +180,56 @@ export function AdminManagersPanel({
           </ul>
         )}
       </div>
+
+      {resetTarget ? (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setResetTarget(null);
+          }}
+        >
+          <form
+            action={resetForm}
+            className="glass w-full max-w-sm space-y-4 rounded-3xl border border-border/60 bg-popover/95 p-6 shadow-2xl"
+          >
+            <div>
+              <h2 className="font-heading text-xl font-semibold tracking-tight">
+                Reset password
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Set a new password for {resetTarget.displayName} (
+                {resetTarget.email}). Share it with them; they sign in with it
+                as-is.
+              </p>
+            </div>
+            <input type="hidden" name="userId" value={resetTarget.id} />
+            <Input
+              name="password"
+              type="text"
+              autoComplete="off"
+              placeholder="New password (min 8 characters)"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              minLength={8}
+              required
+              autoFocus
+            />
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={resetPending}
+                onClick={() => setResetTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={resetPending}>
+                {resetPending ? "Saving…" : "Set password"}
+              </Button>
+            </div>
+          </form>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={confirmDeleteId != null}

@@ -13,6 +13,8 @@ import {
   seasonAwards,
   users,
 } from "@/server/db/schema";
+import { hashPassword } from "@/server/auth/password";
+import { writeAuditLog } from "@/server/domain/audit-log";
 import { actionFail, actionOk, type ActionResult } from "./action-result";
 
 export async function setManagerStatusAction(
@@ -121,6 +123,53 @@ export async function deleteManagerUserAction(
         : "Could not delete user (database constraint).";
     return actionFail("VALIDATION", message);
   }
+
+  revalidatePath("/admin/users");
+  return actionOk();
+}
+
+export async function resetManagerPasswordAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  const session = await requireAdmin();
+  const id = String(formData.get("userId") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+
+  if (!id) {
+    return actionFail("VALIDATION", "Invalid request.");
+  }
+  if (password.length < 8) {
+    return actionFail("VALIDATION", "Password must be at least 8 characters.");
+  }
+  if (id === session.userId) {
+    return actionFail("VALIDATION", "You cannot reset your own password here.");
+  }
+
+  const db = getDb();
+  const [target] = await db
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+
+  if (!target) {
+    return actionFail("VALIDATION", "User not found.");
+  }
+  if (target.role !== "manager") {
+    return actionFail(
+      "VALIDATION",
+      "Only manager passwords can be reset here.",
+    );
+  }
+
+  const passwordHash = await hashPassword(password);
+  await db.update(users).set({ passwordHash }).where(eq(users.id, id));
+  await writeAuditLog(db, {
+    userId: session.userId,
+    action: "admin.reset_password",
+    entity: "user",
+    entityId: id,
+  });
 
   revalidatePath("/admin/users");
   return actionOk();
