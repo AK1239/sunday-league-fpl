@@ -64,12 +64,10 @@ export function AdminManagersPanel({
   const [resetTarget, setResetTarget] = useState<AdminManagerRow | null>(null);
   const [newPassword, setNewPassword] = useState("");
 
-  useEffect(() => {
-    if (resetState?.ok === true) {
-      setResetTarget(null);
-      setNewPassword("");
-    }
-  }, [resetState]);
+  // State object at the time the dialog opened; a newer ok result closes it.
+  const [resetBaseline, setResetBaseline] = useState<ActionResult | null>(null);
+  const resetDone = resetState?.ok === true && resetState !== resetBaseline;
+  const activeResetTarget = resetDone ? null : resetTarget;
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const pendingDelete =
@@ -156,6 +154,7 @@ export function AdminManagersPanel({
                           size="sm"
                           onClick={() => {
                             setNewPassword("");
+                            setResetBaseline(resetState);
                             setResetTarget(m);
                           }}
                         >
@@ -181,7 +180,7 @@ export function AdminManagersPanel({
         )}
       </div>
 
-      {resetTarget ? (
+      {activeResetTarget ? (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           onClick={(e) => {
@@ -197,12 +196,12 @@ export function AdminManagersPanel({
                 Reset password
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Set a new password for {resetTarget.displayName} (
-                {resetTarget.email}). Share it with them; they sign in with it
+                Set a new password for {activeResetTarget.displayName} (
+                {activeResetTarget.email}). Share it with them; they sign in with it
                 as-is.
               </p>
             </div>
-            <input type="hidden" name="userId" value={resetTarget.id} />
+            <input type="hidden" name="userId" value={activeResetTarget.id} />
             <Input
               name="password"
               type="text"
